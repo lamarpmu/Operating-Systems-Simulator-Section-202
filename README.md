@@ -19,8 +19,6 @@ Open [site/index.html](site/index.html) in a modern browser. Keep the six files 
 | [cpu.js](site/cpu.js) | FCFS, non-preemptive SJF, SRTF, Round Robin and time calculations |
 | [memory.js](site/memory.js) | First Fit, Best Fit, Worst Fit and remaining capacity |
 | [paging.js](site/paging.js) | FIFO, Optimal and LRU frame updates |
-| [tests/algorithms.js](tests/algorithms.js) | Sample results, boundary cases and consistency checks |
-| [netlify.toml](netlify.toml) | Static publish directory |
 
 ## Execution
 
@@ -41,13 +39,3 @@ Changing tabs pauses playback and keeps each module’s data. Changing a field c
 | Scheduling | Arrival/burst pairs 0/8, 1/4, 2/9, 3/5 with quantum 4 | Mean waits in time units are FCFS 8.75, SJF 7.75, SRTF 6.50 and Round Robin 11.75. |
 | Allocation | Blocks 100, 500, 200, 300, 600 KB and requests 212, 417, 112, 426 KB | Best Fit places all four requests. First Fit and Worst Fit place three each. |
 | Paging | Three frames and the 20 references in [the sample](site/app.js#L17) | FIFO has 15 faults, Optimal has 9 and LRU has 12. |
-
-## Tests
-
-With Node.js 18 or newer, run this command from the repository root.
-
-```sh
-node tests/algorithms.js
-```
-
-The test script runs the same three JavaScript files that the browser loads. It checks the default workloads, CPU idle gaps, quantum boundaries, ties, invalid quanta, exact fits, failed allocations, page zero and repeated references. All three groups print a passing message on success.
