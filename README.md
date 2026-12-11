@@ -1,4 +1,4 @@
-# OS Simulator
+# OS Simulator; https://os-dana-lamar.netlify.app
 
 Principles of Operating System Project, Fall 2026 (2710)  
 Prince Mohammad Bin Fahd University
