@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OS Simulator • PMU</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="cpu.js"></script>
+  <script defer src="memory.js"></script>
+  <script defer src="paging.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <!-- Reusable line icons. Each use element points to a drawing below. -->
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="exitIcon" viewBox="0 0 24 24"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="chip" viewBox="0 0 24 24">
+      <rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/>
+    </symbol>
+    <symbol id="memoryIcon" viewBox="0 0 24 24">
+      <rect x="2" y="5" width="20" height="12" rx="2"/><path d="M6 9v4m4-4v4m4-4v4m4-4v4M5 17v3m4-3v3m6-3v3m4-3v3"/>
+    </symbol>
+    <symbol id="pagesIcon" viewBox="0 0 24 24">
+      <rect x="7" y="3" width="13" height="15" rx="2"/><path d="M3 7v12q0 3 3 3h10M11 8h5m-5 4h5"/>
+    </symbol>
+    <symbol id="school" viewBox="0 0 24 24"><path d="m2 9 10-5 10 5-10 5zM6 11v6q6 5 12 0v-6m4-2v7"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+    <symbol id="printer" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6z"/></symbol>
+  </svg>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 36 36" aria-hidden="true">
+        <path fill="#80c1ff" d="m18 1 17 9-17 9L1 10z"/>
+        <path fill="#459aff" d="m1 18 5-2.7 12 6.4 12-6.4 5 2.7-17 9z"/>
+        <path fill="#2765cd" d="m1 26 5-2.7 12 6.4 12-6.4 5 2.7-17 9z"/>
+      </svg>
+      OS Simulator
+    </div>
+    <nav role="tablist" aria-label="Simulator modules">
+      <button role="tab" id="mainTab" aria-controls="menu" aria-selected="true">Main Menu</button>
+      <button role="tab" id="cpuTab" aria-controls="cpu">CPU Scheduling</button>
+      <button role="tab" id="memTab" aria-controls="mem">Memory Allocation</button>
+      <button role="tab" id="pageTab" aria-controls="pages">Page Replacement</button>
+    </nav>
+    <button class="exit"><svg><use href="#exitIcon"/></svg>Exit</button>
+  </header>
+  <main>
+    <section id="menu" role="tabpanel" aria-labelledby="mainTab">
+      <h1>Main Menu</h1>
+      <p>Principles of Operating System Project <span class="dot">•</span> Fall 2026 (2710)</p>
+      <div class="cards">
+        <button class="card" data-open="cpu">
+          <span class="cardHead"><svg><use href="#chip"/></svg>01</span>
+          <strong>CPU Scheduling<br> Algorithms</strong>
+          <span class="preview" id="miniCpu"></span>
+          <span class="description">Compare execution order, waiting time and turnaround time.</span>
+          <span class="cardFoot">FCFS · SJF · SRTF · Round Robin<svg><use href="#arrow"/></svg></span>
+        </button>
+        <button class="card" data-open="mem">
+          <span class="cardHead"><svg><use href="#memoryIcon"/></svg>02</span>
+          <strong>Contiguous Memory<br> Allocation</strong>
+          <span class="preview" id="miniMem"></span>
+          <span class="description">Place processes into memory blocks and track the space left over.</span>
+          <span class="cardFoot">First Fit · Best Fit · Worst Fit<svg><use href="#arrow"/></svg></span>
+        </button>
+        <button class="card" data-open="pages">
+          <span class="cardHead"><svg><use href="#pagesIcon"/></svg>03</span>
+          <strong>Page Replacement<br> Algorithms</strong>
+          <span class="preview" id="miniPages"></span>
+          <span class="description">Follow frame changes and compare page faults and hits.</span>
+          <span class="cardFoot">FIFO · Optimal · LRU<svg><use href="#arrow"/></svg></span>
+        </button>
+      </div>
+      <footer>
+        <span><svg><use href="#school"/></svg>Prince Mohammad Bin Fahd University</span>
+        <button class="exit"><span>04</span> Exit <svg><use href="#exitIcon"/></svg></button>
+      </footer>
+    </section>
+    <section id="cpu" role="tabpanel" aria-labelledby="cpuTab" hidden>
+      <div class="heading"><h1>CPU Scheduling</h1></div>
+      <form novalidate>
+        <h2>Process inputs</h2>
+        <div class="fields">
+          <label>Processes (1–10)<input id="count" inputmode="numeric"></label>
+          <label>Algorithm
+            <select id="cpuChoice">
+              <option value="All">Run All</option>
+              <option>FCFS</option>
+              <option value="SJF">SJF (Non-Preemptive)</option>
+              <option value="SRTF">SJF (Preemptive / SRTF)</option>
+              <option value="RR">Round Robin</option>
+            </select>
+          </label>
+          <label id="quantumField">Time quantum (units)<input id="quantum" inputmode="numeric"></label>
+        </div>
+        <p>Times are in units. Leave arrival blank for 0.</p>
+        <table aria-label="Process inputs">
+          <thead><tr><th scope="col">Process ID</th><th scope="col">Arrival time</th><th scope="col">Burst time</th></tr></thead>
+          <tbody id="processRows"></tbody>
+        </table>
+      </form>
+      <div class="results"></div>
+    </section>
+    <section id="mem" role="tabpanel" aria-labelledby="memTab" hidden>
+      <div class="heading"><h1>Contiguous Memory Allocation</h1></div>
+      <form novalidate>
+        <h2>Memory inputs</h2>
+        <p>Enter sizes in KB, separated by commas or spaces.</p>
+        <div class="fields">
+          <label>Memory blocks (KB)<input id="blocks"></label>
+          <label>Process sizes (KB)<input id="requests"></label>
+          <label>Strategy
+            <select id="memChoice">
+              <option value="All">Run All</option>
+              <option>First Fit</option><option>Best Fit</option><option>Worst Fit</option>
+            </select>
+          </label>
+        </div>
+      </form>
+      <div class="results"></div>
+    </section>
+    <section id="pages" role="tabpanel" aria-labelledby="pageTab" hidden>
+      <div class="heading"><h1>Page Replacement</h1></div>
+      <form novalidate>
+        <h2>Page inputs</h2>
+        <p>Separate page numbers with commas or spaces. Each number is one reference.</p>
+        <div class="fields">
+          <label>Frames (1–10)<input id="frames" inputmode="numeric"></label>
+          <label>Reference string<input id="refs"></label>
+        </div>
+      </form>
+      <div class="results"></div>
+    </section>
+    <section id="ended" hidden>
+      <h1>Session ended. You can close this tab.</h1>
+      <button class="primary" id="back">Return to Main Menu</button>
+    </section>
+  </main>
+  <dialog aria-labelledby="exitTitle">
+    <h2 id="exitTitle">End this session?</h2>
+    <p>This clears your inputs and results in all three modules.</p>
+    <div class="actions"><button id="cancel">Cancel</button><button id="end">End Session</button></div>
+  </dialog>
+  <div id="paper"></div>
+</body>
+</html>
