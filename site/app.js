@@ -17,27 +17,33 @@ const sampleRequests = [212, 417, 112, 426];
 const samplePages = [7,0,1,2,0,3,0,4,2,3,0,3,2,1,2,0,1,7,0,1];
 
 function get(id) {
+  // Shortcut to find an element on the page by its id.
   return document.getElementById(id);
 }
 
 function icon(name) {
+  // Returns the HTML for one of the small icons.
   return `<svg aria-hidden="true"><use href="#${name}"/></svg>`;
 }
 
 function pid(id) {
+  // Turns a process number into a label like P1 (or Idle).
   return id === "Idle" ? "Idle" : "P" + id;
 }
 
 function marker(id) {
+  // Makes the colored P1, P2... tag used in the tables and charts.
   return `<span class="pid color${id}" data-pid="${id}">${pid(id)}</span>`;
 }
 
 function panel(title, body, hint = "") {
+  // Wraps a title and its content in a card box.
   return `<article><div class="title"><h2>${title}</h2><span>${hint}</span></div>${body}</article>`;
 }
 
 // One header row and one row header per record. A null cell means unavailable.
 function table(name, headings, rows, style = "") {
+  // Builds an HTML table from a list of headings and rows.
   let html = `<div class="scroll"><table class="${style}" aria-label="${name}"><thead><tr>`;
   for (const heading of headings) html += `<th scope="col">${heading}</th>`;
   html += "</tr></thead><tbody>";
@@ -50,6 +56,7 @@ function table(name, headings, rows, style = "") {
 }
 
 function previewMenu() {
+  // Draws the small preview charts on the main menu cards.
   const chart = schedule(sampleJobs, "SJF").chart;
   get("miniCpu").innerHTML = timeline(chart, chart.at(-1).end, "SJF", true);
   const best = allocate(sampleBlocks, sampleRequests, "Best Fit");
@@ -74,6 +81,7 @@ let active = "menu";
 let timer = null;
 
 function switchModule(id) {
+  // Shows the chosen screen (menu, CPU, memory or pages) and hides the others.
   pause();
   if (document.body.classList.contains("present")) presentation(false);
   active = id;
@@ -92,6 +100,7 @@ function switchModule(id) {
 }
 
 function addProcess(arrival = "", burst = "") {
+  // Adds one row to the process table with an arrival box and a burst box.
   const id = get("processRows").rows.length + 1;
   const row = get("processRows").insertRow();
   row.innerHTML = `<th scope="row">${marker(id)}</th>
@@ -103,6 +112,7 @@ function addProcess(arrival = "", burst = "") {
 const savedRows = [];
 
 function resizeProcesses() {
+  // Adds or removes rows so the table matches the process count.
   const count = Number(get("count").value);
   if (!Number.isInteger(count) || count < 1 || count > 10) return;
   const body = get("processRows");
@@ -119,11 +129,13 @@ function resizeProcesses() {
 }
 
 function showQuantum() {
+  // Only shows the quantum box when Round Robin or Compare All is picked.
   const choice = get("cpuChoice").value;
   get("quantumField").hidden = choice !== "All" && choice !== "RR";
 }
 
 function clearRun(id) {
+  // Clears the old results and error messages for a screen.
   pause();
   delete runs[id];
   const screen = get(id);
@@ -138,6 +150,7 @@ function clearRun(id) {
 }
 
 function loadInputs(id, example) {
+  // Fills the inputs with the example values, or empties them when Clear is pressed.
   clearRun(id);
   if (id === "cpu") {
     get("count").value = example ? sampleJobs.length : "";
@@ -163,12 +176,14 @@ function loadInputs(id, example) {
 
 // 3. Validate the entire text before converting it. Never round an input.
 function invalid(field, message) {
+  // Marks a box as wrong, moves the cursor to it and stops with an error message.
   field.setAttribute("aria-invalid", "true");
   field.focus();
   throw new Error(message);
 }
 
 function integer(field, label, min, max, blankZero = false) {
+  // Reads one box and checks that it is a whole number in the allowed range.
   const text = field.value.trim();
   if (!text && blankZero) return 0;
   if (!text) invalid(field, label + " is required.");
@@ -180,6 +195,7 @@ function integer(field, label, min, max, blankZero = false) {
 }
 
 function numberList(id, label, limit, min, max) {
+  // Reads a list like 100, 500, 200 and checks every number in it.
   const field = get(id);
   const text = field.value.trim();
   if (!text) invalid(field, label + " cannot be empty.");
@@ -196,6 +212,7 @@ function numberList(id, label, limit, min, max) {
 }
 
 function readInputs(id) {
+  // Reads and checks all the inputs for the current screen and returns them.
   if (id === "cpu") {
     integer(get("count"), "Process count", 1, 10);
     resizeProcesses();
@@ -223,6 +240,7 @@ function readInputs(id) {
 
 // Switching a result tab only computes algorithms missing from this run.
 function compute(run, choice) {
+  // Runs the selected algorithm(s) and saves the results so they are not run twice.
   const names = choice === "All" ? run.names : [choice];
   if (run.jobs && names.includes("RR")) {
     run.quantum = integer(get("quantum"), "Time quantum", 1, 1000);
@@ -249,6 +267,7 @@ function compute(run, choice) {
 }
 
 function start(id, choice) {
+  // Runs when Run is pressed: reads the inputs, runs the algorithms and shows the results or the error.
   pause();
   const screen = get(id);
   const form = screen.querySelector("form");
@@ -292,6 +311,7 @@ function start(id, choice) {
 
 // 4. CPU charts and tables
 function contextText(run) {
+  // Makes the short line at the top that repeats the inputs that were used.
   if (run.jobs) {
     const list = run.jobs.map(p => `P${p.id} ${p.arrival}/${p.burst}`).join(" · ");
     const quantum = run.quantum ? " · q = " + run.quantum : "";
@@ -302,6 +322,7 @@ function contextText(run) {
 }
 
 function timeline(chart, end, name, mini = false, start = 0, printing = false) {
+  // Draws one Gantt chart line with a bar for each slice and the time marks under it.
   const span = end - start;
   let bars = "";
   let ticks = "";
@@ -319,6 +340,7 @@ function timeline(chart, end, name, mini = false, start = 0, printing = false) {
 }
 
 function chartPanel(results, run, printing = false, start = 0, stop = null) {
+  // Puts the Gantt chart in a card. With Compare All it lines up all four charts.
   const multiple = results.length > 1;
   const end = stop ?? results[0].chart.at(-1).end;
   let width = 0;
@@ -361,6 +383,7 @@ function chartPanel(results, run, printing = false, start = 0, stop = null) {
 }
 
 function cpuSummary(results, run) {
+  // Table of the average waiting and turnaround time for each algorithm.
   const best = Math.min(...results.map(r => r.waiting));
   const rows = results.map(r => {
     let name = labels[r.algorithm] || r.algorithm;
@@ -373,6 +396,7 @@ function cpuSummary(results, run) {
 }
 
 function cpuDetails(result, run) {
+  // Tables for one algorithm: the times for each process and the list of Gantt intervals.
   const name = labels[result.algorithm] || result.algorithm;
   const headings = ["Process", "Arrival time", "Burst time", "Completion time", "Waiting time", "Turnaround time"];
   const rows = result.rows.map(p => {
@@ -395,6 +419,7 @@ function cpuDetails(result, run) {
 }
 
 function cpuDecision(run) {
+  // Shows the decision for the selected slice: who runs, the ready queue and why.
   const s = run.events[run.step];
   const queue = s.ready.map(pid).join(" → ") || "–";
   const headings = ["Time", "Running PID", "Ready queue", "Decision", "Reason"];
@@ -408,6 +433,7 @@ function cpuDecision(run) {
 
 // 5. Memory bars use the largest original block as the shared scale.
 function blocksGraphic(result, blocks, count, mini = false) {
+  // Draws the memory blocks as bars with the processes inside and the free space left.
   const steps = result.steps.slice(0, count);
   const max = Math.max(...blocks);
   const current = steps.at(-1);
@@ -437,6 +463,7 @@ function blocksGraphic(result, blocks, count, mini = false) {
 }
 
 function memoryCharts(results, run, count) {
+  // Puts the block diagram for each strategy in a card.
   const legend = run.requests.map((size, i) => marker(i + 1)).join("");
   let diagrams = "";
   for (const result of results) {
@@ -448,12 +475,14 @@ function memoryCharts(results, run, count) {
 }
 
 function memorySummary(results) {
+  // Table comparing the strategies: allocated, not allocated, used and free memory.
   const headings = ["Strategy", "Allocated count", "Unallocated count", "Used KB", "Free KB", "Largest free segment (KB)"];
   const rows = results.map(r => [r.strategy, r.count, r.steps.length - r.count, r.used, r.totalFree, r.largest]);
   return panel("Strategy analysis", table("Strategy analysis", headings, rows), "Final");
 }
 
 function memoryDetails(result, run) {
+  // Tables for one strategy: where each process went and what is left in each block.
   const headings = ["Process", "Size (KB)", "Assigned block", "Free before (KB)", "Free after (KB)", "Reason"];
   const rows = result.steps.map((s, index) => {
     const row = [marker(s.id), s.size, s.block ? "B" + s.block : "Not allocated", s.before, s.after, s.reason];
@@ -471,6 +500,7 @@ function memoryDetails(result, run) {
 }
 
 function memoryDecision(run) {
+  // Shows the decision for the selected request in each strategy.
   const headings = ["Strategy", "Request", "Decision", "Before (KB)", "After (KB)", "Reason"];
   const rows = run.visible.map(result => {
     const s = result.steps[run.step];
@@ -482,6 +512,7 @@ function memoryDecision(run) {
 
 // 6. Page grids share step numbers. Each column shows the state AFTER access.
 function pageSummary(results) {
+  // Table of page faults, hits, hit ratio and miss ratio for FIFO, Optimal and LRU.
   const headings = ["Algorithm", "Total references", "Page faults", "Hits", "Hit ratio", "Miss ratio", "Hits / misses"];
   const rows = results.map(r => {
     const bar = `<span class="ratio"><i style="width:${r.hitRatio * 100}%"></i></span>`;
@@ -492,6 +523,7 @@ function pageSummary(results) {
 }
 
 function frameGrid(result, run, first = 0, end = run.refs.length) {
+  // Draws the frame table: one column per page reference, showing the frames after it.
   const steps = result.steps.slice(first, end);
   let head = '<th scope="col">Step<br>Page</th>';
   let outcomes = '<th scope="row">Result</th>';
@@ -520,6 +552,7 @@ function frameGrid(result, run, first = 0, end = run.refs.length) {
 }
 
 function pageDecision(run) {
+  // Shows what happened at the selected step in each algorithm (hit or fault, and which page left).
   const headings = ["Algorithm", "Step", "Page", "Hit or fault", "Frame", "Evicted page", "Reason"];
   const rows = run.visible.map(r => {
     const s = r.steps[run.step];
@@ -530,6 +563,7 @@ function pageDecision(run) {
 
 // 7. Render a completed run. Playback changes only the selected event.
 function resultTabs(run) {
+  // Makes the tabs for switching between Compare All and each algorithm.
   if (run.refs) return "";
   let html = '<div class="tabs" role="tablist" aria-label="Results">';
   for (const name of ["All", ...run.names]) {
@@ -541,6 +575,7 @@ function resultTabs(run) {
 }
 
 function controls(run) {
+  // Makes the playback buttons (restart, back, play, next, end) and the step slider.
   return `<div class="playback">
     <button data-action="restart" aria-label="Restart" title="Restart">↺</button>
     <button data-action="prev" aria-label="Previous" title="Previous">‹</button>
@@ -553,6 +588,7 @@ function controls(run) {
 }
 
 function render(run) {
+  // Builds the whole results area for a finished run.
   const screen = get(active);
   const all = run.choice === "All";
   const results = run.visible;
@@ -579,12 +615,14 @@ function render(run) {
 }
 
 function highlight(id) {
+  // Highlights everything that belongs to the selected process.
   for (const item of get(active).querySelectorAll(".results [data-pid]")) {
     item.classList.toggle("related", item.dataset.pid === String(id));
   }
 }
 
 function reveal(element, container) {
+  // Scrolls a chart sideways so the selected part can be seen.
   const left = element.getBoundingClientRect().left - container.getBoundingClientRect().left;
   if (left < 108 || left + element.offsetWidth > container.clientWidth) {
     container.scrollLeft += left - container.clientWidth / 2;
@@ -592,6 +630,7 @@ function reveal(element, container) {
 }
 
 function updateStep(index, follow = true) {
+  // Moves to a step: updates the slider, the highlighted part and the decision box.
   const screen = get(active);
   const run = runs[active];
   run.step = index;
@@ -627,6 +666,7 @@ function updateStep(index, follow = true) {
 }
 
 function pause() {
+  // Stops the playback.
   clearInterval(timer);
   timer = null;
   const button = get(active).querySelector("[data-action=play]");
@@ -634,6 +674,7 @@ function pause() {
 }
 
 function playback(action) {
+  // Handles the playback buttons. Play moves forward one step every 1.8 seconds.
   const run = runs[active];
   const playing = timer !== null;
   pause();
@@ -652,12 +693,14 @@ function playback(action) {
 }
 
 function presentation(on) {
+  // Turns presentation mode (bigger view for the projector) on or off.
   document.body.classList.toggle("present", on);
   get(active).querySelector(".presentButton").innerHTML = icon("expand") + (on ? "Restore" : "Present");
   get(active).querySelector("form").hidden = true;
 }
 
 function selectItem(target) {
+  // When a bar, row or cell is clicked, jumps to that step.
   const item = target.closest("[data-time], [data-step], [data-pid]");
   if (!item) return;
   const run = runs[active];
@@ -681,6 +724,7 @@ function selectItem(target) {
 
 // 8. Bind controls once. Clicks from newly generated rows bubble to results.
 function setup(id) {
+  // Adds the buttons to a screen and connects its clicks and inputs. Runs once for each screen.
   const screen = get(id);
   const form = screen.querySelector("form");
   const runText = id === "pages" ? "Run All Three" : "Run";
@@ -739,6 +783,7 @@ function setup(id) {
 }
 
 document.addEventListener("keydown", event => {
+  // Keyboard: Escape leaves presentation mode, Enter selects a row, arrow keys move between tabs.
   const target = event.target;
   if (event.key === "Escape" && document.body.classList.contains("present")) presentation(false);
   if (target.matches("tr[tabindex]") && ["Enter", " "].includes(event.key)) {
@@ -788,6 +833,7 @@ document.activeElement.blur();
 
 // 9. Build a separate, light report from the same results only while printing.
 function printCharts(results, run) {
+  // Splits a long Gantt chart into pieces so it fits on the page when printing.
   const end = results[0].chart.at(-1).end;
   const boundaries = new Set([0, end]);
   for (const result of results) {
@@ -811,6 +857,7 @@ function printCharts(results, run) {
 }
 
 window.onbeforeprint = () => {
+  // Before printing: builds a clean version of the results for the paper.
   pause();
   const run = runs[active];
   if (!run) return;
@@ -841,6 +888,7 @@ window.onbeforeprint = () => {
   document.body.classList.add("printing");
 };
 window.onafterprint = () => {
+  // After printing: removes the printing version again.
   get("paper").innerHTML = "";
   document.body.classList.remove("printing");
 };

@@ -1,5 +1,6 @@
 // Return the index of the frame whose page is needed last in the future.
 function farthest(frames, references, step) {
+  // For Optimal: finds the frame whose page is used farthest in the future (or never again).
   let victim = 0;
   let farthestUse = -1;
   for (let i = 0; i < frames.length; i++) {
@@ -14,6 +15,7 @@ function farthest(frames, references, step) {
 }
 
 function replacePages(capacity, references, algorithm) {
+  // Runs FIFO, LRU or Optimal on the reference string and saves the frames, hit or fault at each step.
   const frames = [];
   const loaded = [];
   const lastUsed = [];

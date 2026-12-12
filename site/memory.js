@@ -1,5 +1,6 @@
 // Store the amount still available in each block. Each strategy gets a copy.
 function allocate(blocks, requests, strategy) {
+  // Places each request in a block using First, Best or Worst Fit, and keeps track of the free space left.
   const free = blocks.slice();
   const steps = [];
   for (const size of requests) {

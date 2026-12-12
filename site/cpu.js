@@ -1,6 +1,7 @@
 // A process has an id, arrival time and burst time. Times are whole units.
 // A slice describes one continuous part of the Gantt chart.
 function slice(process, start, end, queue, decision, reason) {
+  // Makes one Gantt bar: which process ran, its start and end time, the ready queue, and why it was picked.
   return {
     id: process.id, start, end,
     ready: queue.map(p => p.id),
@@ -9,15 +10,18 @@ function slice(process, start, end, queue, decision, reason) {
 }
 
 function idle(start, end) {
+  // Makes an Idle bar for the time when no process has arrived yet.
   return slice({id: "Idle"}, start, end, [], "Wait",
     `No process is ready. The next arrival is at t = ${end}.`);
 }
 
 function byArrival(a, b) {
+  // Used for sorting: earlier arrival goes first, and if tied, the lower process number goes first.
   return a.arrival - b.arrival || a.id - b.id;
 }
 
 function fcfs(processes) {
+  // FCFS: runs the processes in the order they arrive, each one until it finishes.
   const waiting = processes.slice().sort(byArrival);
   const chart = [];
   let time = 0;
@@ -37,6 +41,7 @@ function fcfs(processes) {
 
 // SJF runs a whole burst. SRTF can switch when a new process arrives.
 function shortest(processes, preemptive) {
+  // SJF and SRTF: picks the ready process with the least time left. SRTF can stop it when a new process arrives.
   const jobs = processes.map(p => ({...p, left: p.burst}));
   const chart = [];
   let time = 0;
@@ -79,6 +84,7 @@ function shortest(processes, preemptive) {
 }
 
 function roundRobin(processes, quantum) {
+  // Round Robin: each process runs for at most one quantum, then goes to the back of the queue.
   if (!Number.isInteger(quantum) || quantum < 1) throw Error("Invalid quantum");
   const future = processes.map(p => ({...p, left: p.burst})).sort(byArrival);
   const queue = [];
@@ -86,6 +92,7 @@ function roundRobin(processes, quantum) {
   let time = 0;
 
   function admitArrivals() {
+    // Moves every process that has arrived by now into the ready queue.
     while (future.length && future[0].arrival <= time) {
       queue.push(future.shift());
     }
@@ -112,6 +119,7 @@ function roundRobin(processes, quantum) {
 }
 
 function schedule(processes, algorithm, quantum) {
+  // Runs the chosen algorithm, then works out completion, turnaround and waiting time for each process.
   let chart;
   if (algorithm === "FCFS") chart = fcfs(processes);
   if (algorithm === "SJF") chart = shortest(processes, false);
